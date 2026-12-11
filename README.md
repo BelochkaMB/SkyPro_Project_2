@@ -14,7 +14,26 @@
 - [Poetry](https://python-poetry.org) — управление зависимостями
 - [Flake8](https://pycqa.org) — линтер кода
 - [mypy](https://mypy-lang.org) — статическая типизация
-- [pytest](https://docs.pytest.org/en/stable/) — фреймворк для модульного тестирования
+- [pytest](https://pytest.org) — фреймворк для модульного тестирования
+
+## Тестирование
+
+Проект покрыт модульными тестами с использованием библиотеки `pytest`.
+
+Для запуска тестов и генерации HTML-отчета о покрытии выполните команду:
+
+```bash
+pytest --cov=src --cov-report=html
+```
+
+Сгенерированный отчет о покрытии сохраняется в директории `htmlcov/` (файл `index.html`).
+
+Для проверки оформления кода и корректности типизации выполните команды:
+
+```bash
+poetry run flake8 src
+poetry run mypy src
+```
 
 ## Использование
 
@@ -54,50 +73,22 @@ print(sorted_ops)  # Операция с id: 2 будет первой
 ```
 
 ### Модуль `src.generations`
-Для потоковой обработки транзакций и генерации номеров карт импортируйте генераторы из модуля `src.generations`.
+Модуль содержит генераторы для работы с большими массивами транзакций и создания тестовых номеров карт (`filter_by_currency`, `transaction_descriptions`, `card_number_generator`).
 
-#### 1. Фильтрация по валюте (`filter_by_currency`)
-Функция принимает список словарей с транзакциями и код валюты, возвращая итератор с подходящими операциями.
+### Модуль `src.decorators`
 
-```python
-from src.generations import filter_by_currency
-
-transactions = [
-    {
-        "id": 939719570,
-        "operationAmount": {"amount": "9824.07", "currency": {"name": "USD", "code": "USD"}},
-        "description": "Перевод организации",
-    }
-]
-
-usd_transactions = filter_by_currency(transactions, "USD")
-print(next(usd_transactions))
-```
-
-#### 2. Генератор описаний транзакций (`transaction_descriptions`)
-Генератор принимает список словарей с транзакциями и по очереди возвращает описание каждой операции.
+#### Логирование выполнения функций (`log`)
+Декоратор `@log` автоматически фиксирует результат успешного выполнения функции или информацию о возникшей ошибке (тип исключения и переданные аргументы). Принимает необязательный параметр `filename`: если имя файла указано, логи записываются в него, иначе — выводятся в консоль.
 
 ```python
-from src.generations import transaction_descriptions
+from src.decorators import log
 
-transactions = [
-    {"id": 939719570, "description": "Перевод организации"},
-    {"id": 142264268, "description": "Перевод со счета на счет"},
-]
+@log(filename="mylog.txt")
+def my_function(x, y):
+    return x + y
 
-descriptions = transaction_descriptions(transactions)
-for _ in range(2):
-    print(next(descriptions))
-```
-
-#### 3. Генератор номеров карт (`card_number_generator`)
-Генератор выдает номера банковских карт в формате `XXXX XXXX XXXX XXXX` в заданном диапазоне (от `0000 0000 0000 0001` до `9999 9999 9999 9999`).
-
-```python
-from src.generations import card_number_generator
-
-for card_number in card_number_generator(1, 5):
-    print(card_number)
+my_function(1, 2)
+# В файл mylog.txt запишется: my_function ok
 ```
 
 ## Разработка
@@ -111,29 +102,11 @@ for card_number in card_number_generator(1, 5):
 poetry install
 ```
 
-## Тестирование
-
-Проект покрыт модульными тестами с использованием библиотеки `pytest`.
-
-Для запуска тестов и генерации HTML-отчета о покрытии выполните команду:
-
-```bash
-pytest --cov=src --cov-report=html
-```
-
-Сгенерированный отчет о покрытии сохраняется в директории `htmlcov/` (файл `index.html`).
-
-Для проверки оформления кода и корректности типизации в проекте используются линтеры. Для их запуска выполните команды:
-
-```sh
-poetry run flake8 src
-poetry run mypy src
-```
-
 ## To do
 - [x] Реализовать функции фильтрации и сортировки (`src.processing`)
 - [x] Реализовать генераторы для обработки транзакций и номеров карт (`src.generations`)
 - [x] Добавить понятное README по шаблону
+- [x] Реализовать декоратор `log` для логирования работы функций (`src.decorators`)
 - [x] Написать юнит-тесты для модулей (`pytest`)
 
 ## Команда проекта
